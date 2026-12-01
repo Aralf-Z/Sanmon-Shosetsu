@@ -7,13 +7,11 @@
 | `private`, `protected`, `protected internal`, `private protected` | `_camelCase`, 以下划线开头的小驼峰 | `_userName` |
 | 其他, 如 `internal`, `public` | `camelCase`, 小驼峰 | `userName` |
 | 值类型与string的 `const`, `static readonly` | `ALL_UPPER_SNAKE`, 全大写, 下划线分隔 | `MAX_RETRY_COUNT` |
-| 标记为 `[SerializeField]` | `camelCase`, 不加下划线 | `btnCancel` |
 
 命名规则按以下优先级应用:
 
-1. 标记为 `[SerializeField]` 的字段统一使用 `camelCase`, 不加下划线; UI 字段保留组件前缀.
-2. 值类型与string的 `const` 和 `static readonly` 字段使用 `ALL_UPPER_SNAKE`, 优先于访问级别规则.
-3. 其他字段按访问级别命名.
+1. 值类型与string的 `const` 和 `static readonly` 字段使用 `ALL_UPPER_SNAKE`, 优先于访问级别规则.
+2. 其他字段按访问级别命名.
 
 补充说明:
 
@@ -35,8 +33,6 @@ private const string DEFAULT_USER_NAME = "Guest";
 private static readonly Vector3 DEFAULT_POSITION = Vector3.zero;
 private static readonly List<int> _defaultItemIds = new();
 
-[SerializeField] private Button btnCancel;
-[SerializeField] private int maxRetryCount;
 ```
 
 ### 属性 (Property)
@@ -257,7 +253,6 @@ var heal = isAlly
 | GridLayoutGroup | `gl` | `glIcons` |
 
 - UI 前缀与字段命名规则组合使用: 普通私有字段为 `_btnConfirm`, 公开字段为 `btnConfirm`, 局部变量为 `btnConfirm`.
-- 标记为 `[SerializeField]` 的字段优先使用 `camelCase`, 不加下划线, 如 `[SerializeField] private Button btnCancel;`.
 - 属性仍使用 `PascalCase`, 如 `BtnConfirm`.
 
 ## 注释
