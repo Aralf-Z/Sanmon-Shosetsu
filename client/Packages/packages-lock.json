@@ -49,15 +49,15 @@
       "hash": "b70c9d347d08658303cd174e422f4d7e92e767a0"
     },
     "com.sanmon.gamedevtools": {
-      "version": "https://github.com/Aralf-Z/UnityGameDevTools.git#master",
+      "version": "https://github.com/Aralf-Z/UnityGameDevTools.git?path=/Packages/com.sanmon.gamedevtools#v1.0.2",
       "depth": 0,
       "source": "git",
       "dependencies": {
         "com.unity.modules.uielements": "1.0.0",
-        "com.unity.modules.jsonserialize": "1.0.0",
+        "com.unity.nuget.newtonsoft-json": "3.2.2",
         "com.unity.modules.imgui": "1.0.0"
       },
-      "hash": "8d33879bd68c8df49bd5673e108f6d3cd6e666a2"
+      "hash": "f540bcce70f7317af8ff9620a8da4d5d1b89cbee"
     },
     "com.tuyoogame.yooasset": {
       "version": "file:../CustomPackages/YooAsset",
@@ -145,6 +145,13 @@
     "com.unity.mathematics": {
       "version": "1.2.6",
       "depth": 2,
+      "source": "registry",
+      "dependencies": {},
+      "url": "https://packages.unity.com"
+    },
+    "com.unity.nuget.newtonsoft-json": {
+      "version": "3.2.2",
+      "depth": 1,
       "source": "registry",
       "dependencies": {},
       "url": "https://packages.unity.com"
