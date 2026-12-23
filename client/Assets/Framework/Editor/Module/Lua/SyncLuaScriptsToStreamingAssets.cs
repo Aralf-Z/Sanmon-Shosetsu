@@ -20,8 +20,8 @@ namespace Sanmon.Editor
 
         public static void SyncLuaScripts()
         {
-            var sourceDir = Path.Combine(PathHelper.PROJECT_PATH, "luaScripts");
-            var targetDir = Path.Combine(Application.streamingAssetsPath, "luaScripts");
+            var sourceDir = Path.Combine(PathHelper.PROJECT_PATH, "lua");
+            var targetDir = Path.Combine(Application.streamingAssetsPath, "lua");
 
             if (!Directory.Exists(sourceDir))
             {
