@@ -53,15 +53,15 @@ function checkSource(root, { issue, branch, base, tip }, master) {
     const ref = 'refs/heads/' + branch;
     git(root, 'check-ref-format', ref);
     requireThat(git(root, 'rev-parse', '--verify', ref) === tip, 'Source branch moved');
-    const record = 'refs/multica/local-state/' + branch;
-    const [subject, parents, owner, otherOwner] = git(root, 'show', '-s',
-        '--format=%s%n%P%n%(trailers:key=Multica-Conversation,valueonly)', record).split('\n');
+    const record = git(root, 'rev-parse', '--verify', 'refs/multica/local-state/' + branch);
+    const [subject, parents, tree, owner, otherOwner] = git(root, 'show', '-s',
+        '--format=%s%n%P%n%T%n%(trailers:key=Multica-Conversation,valueonly)', record).split('\n');
     const [snapshot, recordedTip, extra] = parents.split(' ');
-    requireThat(subject === 'multica: task branch record' && owner === issue && !otherOwner && !extra &&
-        (recordedTip === base || recordedTip === tip), 'Unknown Multica owner or delivery range');
-    const anchor = git(root, 'show', '-s', '--format=%P', snapshot);
-    requireThat(/^[0-9a-f]{40}$/.test(anchor) &&
-        git(root, 'show', '-s', '--format=%s', snapshot) === 'multica: local directory snapshot',
+    requireThat(subject === 'multica: task branch record' && owner === issue && !otherOwner &&
+        recordedTip && !extra, 'Unknown Multica owner or delivery range');
+    const [anchor, snapshotTree, label] = git(root, 'show', '-s', '--format=%P%n%T%n%s', snapshot).split('\n');
+    requireThat(/^[0-9a-f]{40}$/.test(anchor) && tree === snapshotTree &&
+        label === 'multica: local directory snapshot',
         'Unknown snapshot format');
     git(root, 'merge-base', '--is-ancestor', anchor, master);
     git(root, 'merge-base', '--is-ancestor', base, tip);
@@ -71,7 +71,27 @@ function checkSource(root, { issue, branch, base, tip }, master) {
     requireThat(!git(root, 'rev-list', '--merges', range) &&
         !git(root, 'log', '--format=%H', '--grep=^chore(agent): baseline', '--grep=^multica:', range),
         'Range contains a merge or runtime snapshot');
-    return { anchor, snapshot };
+    checkBase(root, { issue, branch, base, tip }, master, { anchor, snapshotTree, recordedTip });
+    return { anchor, snapshot, record };
+}
+
+function checkBase(root, { issue, branch, base, tip }, master, { anchor, snapshotTree, recordedTip }) {
+    // A resumed turn can start at an unpublished task commit. Delivering only
+    // the new turn could silently omit dependencies from earlier turns.
+    const [baseParents, baseTree, baseLabel = ''] = git(root, 'show', '-s', '--format=%P%n%T%n%s', base).split('\n');
+    const initial = baseTree === snapshotTree && (base === anchor ||
+        (baseParents === anchor && baseLabel.startsWith('chore(agent): baseline')));
+    if (initial) {
+        // While this turn runs the record still points to its starting commit.
+        git(root, 'merge-base', '--is-ancestor', base, recordedTip);
+        git(root, 'merge-base', '--is-ancestor', recordedTip, tip);
+    } else {
+        const previous = git(root, 'log', '-1', '--first-parent', '--format=%B',
+            '--fixed-strings', '--grep=Task-Tip: ' + base, master).split('\n');
+        requireThat((recordedTip === base || recordedTip === tip) &&
+            previous[0] === 'Local delivery ' + branch && previous.includes('Multica-Conversation: ' + issue) &&
+            previous.includes('Task-Tip: ' + base), 'Unverified base: check for unpublished earlier turns');
+    }
 }
 
 function names(root, from, to) {
@@ -149,7 +169,7 @@ function inspect(root, task) {
     requireThat(!git(root, 'log', '-1', '--format=%H', '--fixed-strings', '--grep=Task-Tip: ' + task.tip,
         master), 'Already delivered');
     checkPaths(root, task, master, source);
-    return master;
+    return { master, record: source.record };
 }
 
 async function deliver() {
@@ -163,7 +183,7 @@ async function deliver() {
     const root = originalCheckout();
     console.log(`Target ${root} (master), source ${branch} ${base}..${tip}`);
     if (checkOnly) {
-        const master = inspect(root, task);
+        const { master } = inspect(root, task);
         console.log(`Preflight passed on ${master}. No validation or publication performed.`);
         return;
     }
@@ -171,13 +191,15 @@ async function deliver() {
     const fd = await acquire(lock);
     try {
         writeFileSync(fd, JSON.stringify({ pid: process.pid, ...task }));
-        const master = inspect(root, task);
+        const { master, record } = inspect(root, task);
         const candidate = candidateCommit(root, task, master);
         console.log(`Validating ${candidate} on ${master}`);
         validate(root, candidate, command);
-        checkPaths(root, task, master, checkSource(root, task, master));
+        const source = checkSource(root, task, master);
+        requireThat(source.record === record, 'Multica record changed during validation');
+        checkPaths(root, task, master, source);
         requireThat(checkTarget(root) === master, 'Target moved during validation');
-        git(root, 'merge', '--ff-only', '--no-autostash', '--no-overwrite-ignore', candidate);
+        git(root, 'merge', '--ff-only', '--no-squash', '--no-autostash', '--no-overwrite-ignore', candidate);
         console.log(`Fast-forwarded master ${master} -> ${candidate}`);
         requireThat(checkTarget(root) === candidate, 'Inspect master after fast-forward');
     } finally {

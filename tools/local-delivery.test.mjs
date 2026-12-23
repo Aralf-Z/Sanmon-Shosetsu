@@ -46,10 +46,11 @@ function fixture(t) {
         git(cwd, 'add', '-f', file);
         git(cwd, 'commit', '-qm', 'task change');
         const tip = git(cwd, 'rev-parse', 'HEAD');
-        function record(at) {
-            const state = git(cwd, 'commit-tree', snapshot + '^{tree}', '-p', snapshot, '-p', at,
+        function record(at, tree = snapshot + '^{tree}') {
+            const state = git(cwd, 'commit-tree', tree, '-p', snapshot, '-p', at,
                 '-m', 'multica: task branch record', '-m', 'Multica-Conversation: ' + issue);
             git(cwd, 'update-ref', 'refs/multica/local-state/' + branch, state);
+            return state;
         }
         record(base);
         return { cwd, branch, base, tip, record };
@@ -80,7 +81,7 @@ test('preflight is read-only, publication requires a validator and excludes a st
     a.record(a.tip);
     await stopped({ ...a, base: anchor }, /runtime snapshot/);
     git(root, 'update-ref', '-d', 'refs/multica/local-state/' + a.branch);
-    await stopped(a, /git show failed/);
+    await stopped(a, /git rev-parse failed/);
     assert.equal(git(root, 'rev-parse', 'HEAD'), anchor);
     assert(!existsSync(join(root, 'new')));
     assert(!existsSync(join(root, '.git', 'sanmon-delivery.lock')));
@@ -96,6 +97,7 @@ test('only the pinned delta lands, with no snapshot ancestry or replay', async t
     const { root, task, anchor } = fixture(t);
     const a = task('alpha', '场景 asset', true);
     a.record(a.tip); // Simulate a finished turn, invoked from the original checkout.
+    git(root, 'config', 'branch.master.mergeOptions', '--squash');
     const result = await run({ ...a, cwd: root }, `
         const fs = require('node:fs'), assert = require('node:assert/strict');
         assert.equal(fs.readFileSync('场景 asset', 'utf8'), 'alpha');
@@ -127,6 +129,57 @@ test('concurrent deliveries validate one at a time on the latest master', async 
     assert.equal(read(root, 'a'), 'alpha');
     assert.equal(read(root, 'b'), 'beta');
     assert.equal(git(root, 'rev-list', '--count', 'HEAD'), '3');
+});
+
+function resume(a) {
+    a.record(a.tip);
+    write(a.cwd, 'next', 'second turn');
+    git(a.cwd, 'add', 'next');
+    git(a.cwd, 'commit', '-qm', 'follow-up');
+    return { ...a, base: a.tip, tip: git(a.cwd, 'rev-parse', 'HEAD') };
+}
+
+test('resumed task needs the full unpublished range, excluding the snapshot', async t => {
+    const { task, root, anchor } = fixture(t);
+    const first = task('alpha', 'first', true);
+    const next = resume(first);
+    await stopped(next, /Unverified base/);
+    assert.equal(git(root, 'rev-parse', 'HEAD'), anchor);
+    const result = await run({ ...next, base: first.base });
+    assert.equal(result.code, 0, result.output);
+    const delivery = git(root, 'rev-parse', 'HEAD');
+    assert.equal(git(root, 'diff', '--name-only', anchor, delivery), 'first\nnext');
+    assert.equal(git(root, 'show', '-s', '--format=%P', delivery), anchor);
+    git(root, 'revert', '--no-edit', delivery);
+    assert.equal(git(root, 'rev-parse', 'HEAD^{tree}'), git(root, 'rev-parse', anchor + '^{tree}'));
+});
+
+test('a previously delivered tip can start the next incremental delivery', async t => {
+    const { task, root } = fixture(t);
+    const first = task('alpha', 'first', true);
+    const initial = await run(first);
+    assert.equal(initial.code, 0, initial.output);
+    const next = resume(first);
+    next.record(next.tip);
+    const result = await run(next);
+    assert.equal(result.code, 0, result.output);
+    assert.equal(git(root, 'diff', '--name-only', 'HEAD^', 'HEAD'), 'next');
+    assert.equal(read(root, 'first'), 'alpha');
+    assert(!existsSync(join(root, 'personal')));
+});
+
+test('inconsistent snapshot and record change during validation both stop delivery', async t => {
+    const { task, root, anchor } = fixture(t);
+    const a = task('alpha', 'first', true);
+    a.record(a.base, anchor + '^{tree}');
+    await stopped(a, /Unknown snapshot/);
+    const updated = a.record(a.tip);
+    a.record(a.base);
+    const args = ['-C', root, 'update-ref', 'refs/multica/local-state/' + a.branch, updated];
+    await stopped(a, /record changed during validation/,
+        `require('node:child_process').execFileSync('git', ${JSON.stringify(args)})`);
+    assert.equal(git(root, 'rev-parse', 'HEAD'), anchor);
+    assert(!existsSync(join(root, 'first')));
 });
 
 test('master conflict and snapshot overlap never enter a merge state', async t => {
