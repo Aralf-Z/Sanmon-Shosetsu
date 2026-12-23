@@ -6,7 +6,6 @@ using Sanmon.GameEntity;
 using Sanmon.Helper;
 using Sanmon.Syztem;
 using UnityEngine;
-using ZLinq;
 
 namespace Sanmon.Battle
 {
@@ -159,13 +158,29 @@ namespace Sanmon.Battle
             SanmonLogger.LogDebug($"伤害处理流程花费[{time}ms]", "测试");
         }
         
+        /// <summary> 在指定阵营中查找自身以外的最近单位. 等距时保留先遇到的单位, 无匹配时返回 null. </summary>
         public Unit SearchNearestUnit(Unit self, Group group)
         {
-            return _note.AllUnits
-                .AsValueEnumerable()
-                .Where(u => u.group.ServeFor == group && u != self)
-                .OrderBy(u => (u.transform.Position - self.transform.Position).sqrMagnitude)
-                .FirstOrDefault();
+            Unit nearest = null;
+            Vector3? origin = null;
+            var nearestDistanceSquared = float.PositiveInfinity;
+            foreach (var unit in _note.allUnits.Values)
+            {
+                if (unit == self || unit.group.ServeFor != group)
+                {
+                    continue;
+                }
+
+                origin ??= self.transform.Position;
+                var distanceSquared = (unit.transform.Position - origin.Value).sqrMagnitude;
+                if (nearest == null || distanceSquared.CompareTo(nearestDistanceSquared) < 0)
+                {
+                    nearest = unit;
+                    nearestDistanceSquared = distanceSquared;
+                }
+            }
+
+            return nearest;
         }
 
         void ISystemUpdater.OnLogicUpdate(float dt)
