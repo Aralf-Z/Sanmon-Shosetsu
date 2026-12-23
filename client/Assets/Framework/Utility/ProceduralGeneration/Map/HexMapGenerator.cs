@@ -6,10 +6,30 @@ namespace Sanmon.Utility.ProceduralGeneration.Map
     /// <summary> 从原点向外拼接地块. 相同种子和参数可在内存中重建地图. </summary>
     public static class HexMapGenerator
     {
-        public const int MAX_CELLS_PER_PLOT = 50;
+        public const int MAX_CELLS_PER_PLOT = 100;
+
+        public static HexMap GenerateWorld(int seed) => GenerateWorld(seed, new HexWorldSettings());
+
+        /// <summary> 生成无空洞的圆柱世界. 不可满足的尺寸与格数约束会抛出参数异常. </summary>
+        public static HexMap GenerateWorld(int seed, HexWorldSettings settings)
+        {
+            if (settings == null)
+            {
+                throw new ArgumentNullException(nameof(settings));
+            }
+
+            var error = settings.Validate();
+            if (error != null)
+            {
+                throw new ArgumentException(error, nameof(settings));
+            }
+
+            var cells = new WorldPartition(settings, seed).Build();
+            return new WorldGeography(settings, seed, cells).Build();
+        }
 
         /// <summary> 每块格数在闭区间内取值. 上下限相等时固定大小. </summary>
-        public static HexMap Generate(int seed, int plotCount = 1000, int minCells = 1, int maxCells = MAX_CELLS_PER_PLOT)
+        public static HexMap Generate(int seed, int plotCount = 1000, int minCells = 1, int maxCells = 50)
         {
             if (plotCount < 1)
             {
@@ -30,7 +50,7 @@ namespace Sanmon.Utility.ProceduralGeneration.Map
         }
 
         // 固定整数混合函数, 随机序列不依赖平台的 Random 实现或容器遍历顺序.
-        private static uint Mix(uint value)
+        internal static uint Mix(uint value)
         {
             unchecked
             {

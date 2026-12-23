@@ -18,7 +18,7 @@ namespace Sanmon.Editor
         public static void Open()
         {
             var window = GetWindow<FrameworkUtilityWindow>("FrameworkUtility");
-            window.minSize = new Vector2(640, 430);
+            window.minSize = new Vector2(760, 520);
         }
 
         internal static void DrawToolbarButton()
@@ -36,7 +36,7 @@ namespace Sanmon.Editor
 
         private void OnEnable()
         {
-            _modules = new IFrameworkExperiment[] { new HexMapExperiment() };
+            _modules = new IFrameworkExperiment[] { new HexMapExperiment(true), new HexMapExperiment(false) };
             _names = Array.ConvertAll(_modules, module => module.Name);
         }
 

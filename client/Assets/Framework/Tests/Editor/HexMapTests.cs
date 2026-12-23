@@ -78,7 +78,7 @@ namespace Sanmon.Tests
 
         [TestCase(0, 1, 50)]
         [TestCase(1, 0, 50)]
-        [TestCase(1, 1, 51)]
+        [TestCase(1, 1, 101)]
         [TestCase(1, 8, 7)]
         public void RejectsInvalidBounds(int count, int min, int max)
         {

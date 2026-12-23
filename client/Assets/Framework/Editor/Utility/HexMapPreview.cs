@@ -13,13 +13,19 @@ namespace Sanmon.Editor
 
         private static readonly Color32[] _terrain =
         {
-            new(161, 192, 107, 255), new(195, 148, 84, 255), new(145, 143, 156, 255)
+            new(161, 192, 107, 255), new(195, 148, 84, 255), new(145, 143, 156, 255), new(37, 87, 135, 255)
         };
 
         private static readonly Color32[] _landform =
         {
             new(155, 198, 97, 255), new(53, 137, 100, 255), new(237, 191, 110, 255),
-            new(144, 135, 133, 255), new(215, 235, 245, 255)
+            new(135, 112, 95, 255), new(249, 247, 233, 255), new(57, 162, 183, 255),
+            new(26, 72, 121, 255), new(179, 221, 241, 255), new(165, 161, 126, 255), new(15, 94, 78, 255)
+        };
+
+        private static readonly Color32[] _landmass =
+        {
+            new(26, 72, 121, 255), new(157, 195, 111, 255), new(248, 174, 73, 255)
         };
 
         private static Vector2 Center(HexCoord cell) => new((2 * cell.Q + cell.R) * HALF_WIDTH, cell.R * 1.5f);
@@ -36,20 +42,21 @@ namespace Sanmon.Editor
 
         internal void DrawLegend(int layer, string[] names)
         {
-            var colors = layer == 0
-                ? _landform
-                : _terrain;
-            using var row = new EditorGUILayout.HorizontalScope();
-            GUILayout.FlexibleSpace();
-            for (var i = 0; i < names.Length; i++)
+            var colors = layer switch { 0 => _landform, 1 => _terrain, _ => _landmass };
+            for (var start = 0; start < names.Length; start += 5)
             {
-                var rect = GUILayoutUtility.GetRect(10, 10, GUILayout.Width(10));
-                rect.y += 4;
-                EditorGUI.DrawRect(rect, colors[i]);
-                GUILayout.Label(names[i], EditorStyles.miniLabel, GUILayout.Width(42));
-            }
+                using var row = new EditorGUILayout.HorizontalScope();
+                GUILayout.FlexibleSpace();
+                for (var i = start; i < Mathf.Min(start + 5, names.Length); i++)
+                {
+                    var rect = GUILayoutUtility.GetRect(10, 10, GUILayout.Width(10));
+                    rect.y += 4;
+                    EditorGUI.DrawRect(rect, colors[i]);
+                    GUILayout.Label(names[i], EditorStyles.miniLabel, GUILayout.Width(42));
+                }
 
-            GUILayout.FlexibleSpace();
+                GUILayout.FlexibleSpace();
+            }
         }
 
         internal void Build(HexMap map, int layer)
@@ -73,11 +80,27 @@ namespace Sanmon.Editor
 
             _origin = min - Vector2.one * 2;
             var size = max - min + Vector2.one * 4;
+            if (map.WrapsEastWest)
+            {
+                _origin.x = -HALF_WIDTH;
+                size.x = map.Width * 2 * HALF_WIDTH;
+            }
+
             _radius = Mathf.Min(32, MAX_RESOLUTION / Mathf.Max(size.x, size.y));
             var width = Mathf.CeilToInt(size.x * _radius);
+            if (map.WrapsEastWest)
+            {
+                _radius = width / size.x;
+            }
+
             var height = Mathf.CeilToInt(size.y * _radius);
             _texture = new Texture2D(width, height, TextureFormat.RGBA32, true) { hideFlags = HideFlags.HideAndDontSave };
             _texture.wrapMode = TextureWrapMode.Clamp;
+            if (map.WrapsEastWest)
+            {
+                _texture.wrapModeU = TextureWrapMode.Repeat;
+            }
+
             _ids = new int[width * height];
             Rasterize(width);
             Colorize(layer);
@@ -92,6 +115,7 @@ namespace Sanmon.Editor
                 {
                     0 => _landform[(int)plot.Landform],
                     1 => _terrain[(int)plot.Terrain],
+                    3 => _landmass[(int)plot.Landmass],
                     _ => Color.HSVToRGB(plot.Id * 0.618034f % 1, 0.55f, 0.9f)
                 };
             }
@@ -101,9 +125,10 @@ namespace Sanmon.Editor
             for (var i = 0; i < _ids.Length; i++)
             {
                 var id = _ids[i];
-                var border = id != 0 && (_ids[i - 1] != id || _ids[i - width] != id);
+                var left = i % width == 0 ? i + width - 1 : i - 1;
+                var border = id != 0 && (i < width || _ids[left] != id || _ids[i - width] != id);
                 pixels[i] = border
-                    ? new Color32(41, 55, 60, 255)
+                    ? (Color32)Color.Lerp(palette[id], Color.black, layer == 2 ? 0.65f : 0.22f)
                     : palette[id];
             }
 
@@ -119,9 +144,17 @@ namespace Sanmon.Editor
         internal void FocusSelection()
         {
             var center = Vector2.zero;
+            var anchor = Center(Selected.Cells[0]).x;
             foreach (var cell in Selected.Cells)
             {
-                center += Center(cell);
+                var point = Center(cell);
+                if (_map.WrapsEastWest)
+                {
+                    var period = _map.Width * 2 * HALF_WIDTH;
+                    point.x -= Mathf.Round((point.x - anchor) / period) * period;
+                }
+
+                center += point;
             }
 
             center = (center / Selected.Cells.Count - _origin) * _radius;
@@ -134,15 +167,29 @@ namespace Sanmon.Editor
             if (rect.width <= 1 || rect.height <= 1) return;
 
             EditorGUI.DrawRect(rect, new Color32(24, 33, 42, 255));
-            GUI.BeginGroup(rect);
             var scale = Mathf.Min(rect.width / _texture.width, rect.height / _texture.height) * _zoom;
             var size = new Vector2(_texture.width, _texture.height) * scale;
+            if (_map.WrapsEastWest)
+            {
+                var center = rect.center;
+                rect.width = Mathf.Min(rect.width, size.x);
+                rect.center = center;
+                _offset.x -= Mathf.Round(_offset.x);
+            }
+
+            GUI.BeginGroup(rect);
             var image = new Rect((rect.size - size) * 0.5f + _offset * size, size);
             HandleInput(image, rect.size);
-            GUI.DrawTexture(image, _texture);
-            if (Event.current.type == EventType.Repaint)
+            var repeats = _map.WrapsEastWest ? 1 : 0;
+            for (var i = -repeats; i <= repeats; i++)
             {
-                DrawSelection(image, scale);
+                var tile = image;
+                tile.x += i * size.x;
+                if (Event.current.type == EventType.Repaint && tile.xMax >= 0 && tile.xMin <= rect.width)
+                {
+                    GUI.DrawTexture(tile, _texture);
+                    DrawSelection(tile, scale);
+                }
             }
 
             GUI.EndGroup();
@@ -166,7 +213,8 @@ namespace Sanmon.Editor
                         var right = Mathf.CeilToInt(center.x + dx);
                         for (var x = left; x < right; x++)
                         {
-                            _ids[y * width + x] = plot.Id;
+                            var column = (x + width) % width;
+                            _ids[y * width + column] = plot.Id;
                         }
                     }
                 }
@@ -190,8 +238,14 @@ namespace Sanmon.Editor
             {
                 _offset += evt.delta / image.size;
             }
-            else if (evt.type == EventType.MouseDown && evt.button == 0 && image.Contains(mouse))
+            else if (evt.type == EventType.MouseDown && evt.button == 0 && uv.y >= 0 && uv.y < 1)
             {
+                if (_map.WrapsEastWest)
+                {
+                    uv.x = Mathf.Repeat(uv.x, 1);
+                }
+                else if (!image.Contains(mouse)) return;
+
                 var x = Mathf.Clamp((int)(uv.x * _texture.width), 0, _texture.width - 1);
                 var y = Mathf.Clamp((int)(uv.y * _texture.height), 0, _texture.height - 1);
                 var id = _ids[(_texture.height - 1 - y) * _texture.width + x];
