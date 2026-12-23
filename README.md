@@ -1,3 +1,7 @@
+## 本机任务交付
+
+Multica 工作树任务在交付前按[本地交付说明](tools/local-delivery.md)检查任务增量。在允许写入且原目录干净时，运行脚本验证并串行合入本机 `master`。禁止直接合并带用户快照的任务分支。
+
 ## About the Name
 
 This is my personal C# game framework for Unity.  
