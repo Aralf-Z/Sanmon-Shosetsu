@@ -5,6 +5,6 @@ dotnet ./luban/Luban.dll ^
     -t lua ^
     -c lua-lua^
     --conf ./luban.conf ^
-    -x outputCodeDir=../luaScripts/config ^
-    -x outputDataDir=../luaScripts/config
+    -x outputCodeDir=../lua/config ^
+    -x outputDataDir=../lua/config
 pause
