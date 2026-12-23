@@ -20,9 +20,9 @@ namespace Sanmon.Module
             get
             {
 # if UNITY_EDITOR
-                return Path.Combine(Application.dataPath, "../..", "luaScripts");
+                return Path.Combine(Application.dataPath, "../..", "lua");
 # else      
-                return Path.Combine(Application.streamingAssetsPath, "LuaScripts");
+                return Path.Combine(Application.streamingAssetsPath, "lua");
 # endif    
             }
         }
