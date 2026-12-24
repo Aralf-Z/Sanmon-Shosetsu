@@ -15,7 +15,7 @@ namespace Sanmon.Tests
             var first = map.Plots[0];
             Assert.AreEqual(1000, map.Plots.Count);
             Assert.AreEqual(TerrainType.Plain, first.Terrain);
-            Assert.AreEqual(Landform.Grassland, first.Landform);
+            Assert.AreEqual("Grassland", first.Landform.Id);
             Assert.AreEqual(7, first.Cells.Count);
             for (var i = 0; i < 6; i++)
             {
@@ -39,7 +39,7 @@ namespace Sanmon.Tests
                 var plot = map.Plots[i];
                 var copy = replay.Plots[i];
                 Assert.AreEqual(plot.Terrain, copy.Terrain);
-                Assert.AreEqual(plot.Landform, copy.Landform);
+                Assert.AreEqual(plot.Landform.Id, copy.Landform.Id);
                 CollectionAssert.AreEqual(plot.Cells, copy.Cells);
             }
         }

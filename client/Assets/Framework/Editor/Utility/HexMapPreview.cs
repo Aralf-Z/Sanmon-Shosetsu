@@ -18,9 +18,9 @@ namespace Sanmon.Editor
 
         private static readonly Color32[] _landform =
         {
-            new(155, 198, 97, 255), new(53, 137, 100, 255), new(237, 191, 110, 255),
-            new(135, 112, 95, 255), new(249, 247, 233, 255), new(57, 162, 183, 255),
-            new(26, 72, 121, 255), new(179, 221, 241, 255), new(165, 161, 126, 255), new(15, 94, 78, 255)
+            new(155, 198, 97, 255), new(53, 137, 100, 255), new(237, 191, 110, 255), new(136, 112, 97, 255),
+            new(249, 247, 233, 255), new(57, 162, 183, 255), new(26, 72, 121, 255), new(179, 221, 241, 255),
+            new(165, 161, 126, 255), new(15, 94, 78, 255)
         };
 
         private static readonly Color32[] _landmass =
@@ -40,9 +40,9 @@ namespace Sanmon.Editor
         private float _zoom;
         private Vector2 _offset; // 以纹理尺寸为单位的平移量.
 
-        internal void DrawLegend(int layer, string[] names)
+        internal void DrawLegend(int layer, string[] names, Color32[] customColors = null)
         {
-            var colors = layer switch { 0 => _landform, 1 => _terrain, _ => _landmass };
+            var colors = customColors ?? (layer switch { 0 => _landform, 1 => _terrain, _ => _landmass });
             for (var start = 0; start < names.Length; start += 5)
             {
                 using var row = new EditorGUILayout.HorizontalScope();
@@ -51,7 +51,7 @@ namespace Sanmon.Editor
                 {
                     var rect = GUILayoutUtility.GetRect(10, 10, GUILayout.Width(10));
                     rect.y += 4;
-                    EditorGUI.DrawRect(rect, colors[i]);
+                    EditorGUI.DrawRect(rect, colors[Mathf.Min(i, colors.Length - 1)]);
                     GUILayout.Label(names[i], EditorStyles.miniLabel, GUILayout.Width(42));
                 }
 
@@ -113,7 +113,7 @@ namespace Sanmon.Editor
             {
                 palette[plot.Id] = layer switch
                 {
-                    0 => _landform[(int)plot.Landform],
+                    0 => ToColor(plot.Landform.Color),
                     1 => _terrain[(int)plot.Terrain],
                     3 => _landmass[(int)plot.Landmass],
                     _ => Color.HSVToRGB(plot.Id * 0.618034f % 1, 0.55f, 0.9f)
@@ -133,6 +133,11 @@ namespace Sanmon.Editor
             }
 
             _texture.Apply();
+        }
+
+        private static Color32 ToColor(uint color)
+        {
+            return new Color32((byte)(color >> 16), (byte)(color >> 8), (byte)color, 255);
         }
 
         internal void ResetView()

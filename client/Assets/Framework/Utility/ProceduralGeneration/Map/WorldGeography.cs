@@ -39,6 +39,8 @@ namespace Sanmon.Utility.ProceduralGeneration.Map
 
             Connect(owners);
             FormLand();
+            ClassifyTerrain();
+            SelectLandforms();
             IdentifyLandmasses();
             return CreateMap();
         }
@@ -310,8 +312,7 @@ namespace Sanmon.Utility.ProceduralGeneration.Map
             for (var i = 0; i < plots.Length; i++)
             {
                 var region = _regions[i];
-                var (terrain, landform) = Classify(region);
-                var plot = new HexPlot(i + 1, terrain, landform, _cells[i], region.landmassId, region.landmass);
+                var plot = new HexPlot(i + 1, region.terrain, region.landform, _cells[i], region.landmassId, region.landmass);
                 plots[i] = plot;
                 foreach (var cell in _cells[i])
                 {
@@ -322,58 +323,92 @@ namespace Sanmon.Utility.ProceduralGeneration.Map
             return new HexMap(_seed, plots, owners, _settings.Width, _settings.Height);
         }
 
-        private (TerrainType, Landform) Classify(Region region)
+        private void ClassifyTerrain()
         {
-            if (region.ice) return (TerrainType.Ocean, Landform.SeaIce);
-
-            if (!region.land)
+            foreach (var region in _regions)
             {
-                return TouchesLand(region)
-                    ? (TerrainType.Ocean, Landform.ShallowSea)
-                    : (TerrainType.Ocean, Landform.DeepSea);
-            }
+                if (region.ice || !region.land)
+                {
+                    region.terrain = TerrainType.Ocean;
+                    continue;
+                }
 
-            var relief = region.height * 0.42 + region.ridge * 0.58;
-            var heat = 1 - region.latitude - relief * 0.24 + (_settings.Temperature - 50) * 0.008;
-            if (relief > 0.75)
-            {
-                return heat < 0.31
-                    ? (TerrainType.Mountain, Landform.Snow)
-                    : (TerrainType.Mountain, Landform.Rock);
+                var relief = region.height * 0.42 + region.ridge * 0.58;
+                region.terrain = relief > 0.75
+                    ? TerrainType.Mountain
+                    : relief > 0.58 ? TerrainType.Hills : TerrainType.Plain;
             }
-
-            var terrain = relief > 0.58
-                ? TerrainType.Hills
-                : TerrainType.Plain;
-            return (terrain, Vegetation(region, heat));
         }
 
-        private Landform Vegetation(Region region, double heat)
+        private void SelectLandforms()
         {
-            if (heat < 0.04) return Landform.Snow;
-
-            if (heat < 0.20) return Landform.Tundra;
-
-            var rain = region.moisture + (_settings.Rainfall - 50) * 0.008;
-            // 赤道多雨, 副热带较干, 近海补充水汽.
-            rain += M.Max(0, 0.22 - region.latitude);
-            rain -= M.Max(0, 0.19 - M.Abs(region.latitude - 0.33));
-            foreach (var other in region.neighbors)
+            foreach (var region in _regions)
             {
-                if (!_regions[other].land)
+                if (region.land) region.landform = FindLandform(region, new List<LandformDefinition>());
+            }
+
+            foreach (var region in _regions)
+            {
+                if (!region.land) region.landform = FindLandform(region, GetLandformNeighbors(region));
+            }
+
+            for (var pass = 0; pass < 3; pass++)
+            {
+                foreach (var region in _regions)
                 {
-                    rain += 0.08;
-                    break;
+                    region.landform = FindLandform(region, GetLandformNeighbors(region));
                 }
             }
 
-            if (rain > 0.63 && heat > 0.67) return Landform.Rainforest;
+            foreach (var region in _regions)
+            {
+                if (region.terrain != TerrainType.Ocean) continue;
+                var requiredId = region.ice ? "sea_ice" : TouchesLand(region) ? "shallow_sea" : "deep_sea";
+                foreach (var definition in _settings.Landforms)
+                {
+                    if (definition.Id == requiredId)
+                    {
+                        region.landform = definition;
+                        break;
+                    }
+                }
+            }
 
-            if (rain > 0.55) return Landform.Forest;
+        }
 
-            if (rain < 0.31 && heat > 0.35) return Landform.Desert;
+        private List<LandformDefinition> GetLandformNeighbors(Region region)
+        {
+            var result = new List<LandformDefinition>(region.neighbors.Count);
+            foreach (var index in region.neighbors)
+            {
+                if (_regions[index].landform != null) result.Add(_regions[index].landform);
+            }
 
-            return Landform.Grassland;
+            return result;
+        }
+
+        private LandformDefinition FindLandform(Region region, IReadOnlyList<LandformDefinition> neighbors)
+        {
+            var best = _settings.Landforms[0];
+            var bestScore = -1f;
+            var heat = 1 - region.latitude - (region.height * 0.42 + region.ridge * 0.58) * 0.24 + (_settings.Temperature - 50) * 0.008;
+            var moisture = region.moisture + (_settings.Rainfall - 50) * 0.008;
+            moisture += M.Max(0, 0.22 - region.latitude);
+            moisture -= M.Max(0, 0.19 - M.Abs(region.latitude - 0.33));
+            moisture = M.Max(0, M.Min(1, moisture));
+            var latitude = region.ice ? 1 : region.latitude;
+            foreach (var definition in _settings.Landforms)
+            {
+                var score = definition.Score(region.terrain, latitude, moisture, neighbors);
+                score *= 0.75f + (float)M.Max(0, M.Min(1, heat));
+                if (score > bestScore)
+                {
+                    best = definition;
+                    bestScore = score;
+                }
+            }
+
+            return best;
         }
 
         private sealed class Region
@@ -387,6 +422,8 @@ namespace Sanmon.Utility.ProceduralGeneration.Map
             internal bool land;
             internal int landmassId;
             internal LandmassType landmass;
+            internal TerrainType terrain;
+            internal LandformDefinition landform;
         }
     }
 }

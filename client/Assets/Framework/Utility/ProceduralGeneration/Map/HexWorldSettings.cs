@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace Sanmon.Utility.ProceduralGeneration.Map
 {
     /// <summary> 世界地图按奇行偏移网格计量. 地块数包含海洋和冰盖. </summary>
@@ -26,6 +28,8 @@ namespace Sanmon.Utility.ProceduralGeneration.Map
 
         public int Temperature { get; set; } = 50;
 
+        public List<LandformDefinition> Landforms { get; } = CreateDefaultLandforms();
+
         /// <summary> 返回首个约束冲突, 参数可用时返回 null. </summary>
         public string Validate()
         {
@@ -46,7 +50,115 @@ namespace Sanmon.Utility.ProceduralGeneration.Map
 
             if (Rainfall < 0 || Rainfall > 100 || Temperature < 0 || Temperature > 100) return "降水和气温须在 0–100 之间。";
 
+            if (Landforms == null || Landforms.Count == 0) return "At least one landform is required.";
+            var ids = new HashSet<string>();
+            foreach (var landform in Landforms)
+            {
+                if (landform == null || string.IsNullOrWhiteSpace(landform.Id) || !ids.Add(landform.Id)) return "Landform IDs must be present and unique.";
+                if (!IsFactorRange(landform.MinLatitude) || !IsFactorRange(landform.MaxLatitude) || landform.MinLatitude > landform.MaxLatitude ||
+                    !IsFactorRange(landform.LatitudeFactor) || !IsFactorRange(landform.MinMoisture) || !IsFactorRange(landform.MaxMoisture) ||
+                    landform.MinMoisture > landform.MaxMoisture || !IsFactorRange(landform.MoistureFactor)) return "Latitude, moisture, and landform factors must be between 0 and 1.";
+
+                foreach (var factor in landform.TerrainFactors)
+                {
+                    if (factor == null || !IsFactorRange(factor.Value)) return "Terrain factors must be between 0 and 1.";
+                }
+
+                foreach (var factor in landform.NeighborFactors)
+                {
+                    if (factor == null || !IsFactorRange(factor.Value)) return "Neighbor factors must be between 0 and 1.";
+                }
+            }
+
+            foreach (var landform in Landforms)
+            {
+                foreach (var factor in landform.NeighborFactors)
+                {
+                    if (!ids.Contains(factor.LandformId)) return "Neighbor factor landform IDs must exist.";
+                }
+            }
+
             return null;
+        }
+
+        private static bool IsFactorRange(float value) => value >= 0 && value <= 1;
+
+        public HexWorldSettings Clone()
+        {
+            var result = new HexWorldSettings
+            {
+                Width = Width,
+                Height = Height,
+                PlotCount = PlotCount,
+                MinCells = MinCells,
+                MaxCells = MaxCells,
+                OceanPercent = OceanPercent,
+                ContinentCores = ContinentCores,
+                IslandPercent = IslandPercent,
+                Rainfall = Rainfall,
+                Temperature = Temperature
+            };
+            result.Landforms.Clear();
+            foreach (var landform in Landforms)
+            {
+                result.Landforms.Add(landform.Clone());
+            }
+
+            return result;
+        }
+
+        private static List<LandformDefinition> CreateDefaultLandforms()
+        {
+            var result = new List<LandformDefinition>();
+            Add(result, "grassland", "草原", 0x9BC661, 0.05f, 0.9f, 0.8f, 0.2f, 0.85f, 0.8f,
+                (TerrainType.Plain, 1f), (TerrainType.Hills, 0.5f), (TerrainType.Mountain, 0.05f));
+            Add(result, "forest", "森林", 0x358964, 0.08f, 0.78f, 0.8f, 0.3f, 0.95f, 0.9f,
+                (TerrainType.Plain, 0.8f), (TerrainType.Hills, 0.7f), (TerrainType.Mountain, 0.2f));
+            Add(result, "desert", "荒漠", 0xEDBF6E, 0.15f, 0.8f, 0.8f, 0f, 0.38f, 0.9f,
+                (TerrainType.Plain, 0.9f), (TerrainType.Hills, 0.35f));
+            Add(result, "rock", "岩地", 0x887061, 0f, 1f, 0.8f, 0f, 1f, 0.8f,
+                (TerrainType.Mountain, 1f), (TerrainType.Hills, 0.55f));
+            Add(result, "snow", "雪地", 0xF9F7E9, 0.75f, 1f, 1f, 0f, 1f, 0.7f,
+                (TerrainType.Mountain, 0.95f), (TerrainType.Hills, 0.2f));
+            Add(result, "shallow_sea", "浅海", 0x39A2B7, 0f, 1f, 1f, 0f, 1f, 1f,
+                (TerrainType.Ocean, 1f));
+            Add(result, "deep_sea", "深海", 0x1A4879, 0f, 1f, 0.9f, 0f, 1f, 0.8f,
+                (TerrainType.Ocean, 1f));
+            Add(result, "sea_ice", "海冰", 0xB3DDF1, 0.85f, 1f, 1f, 0f, 1f, 0.8f,
+                (TerrainType.Ocean, 1f));
+            Add(result, "tundra", "苔原", 0xA5A17E, 0.62f, 0.92f, 0.9f, 0.1f, 0.65f, 0.8f,
+                (TerrainType.Plain, 0.8f), (TerrainType.Hills, 0.6f));
+            Add(result, "rainforest", "雨林", 0x0F5E4E, 0f, 0.42f, 0.8f, 0.55f, 1f, 0.9f,
+                (TerrainType.Plain, 0.9f), (TerrainType.Hills, 0.55f));
+            var shallow = result[5];
+            var deep = result[6];
+            foreach (var landform in result)
+            {
+                var landformIsOcean = landform == shallow || landform == deep || landform == result[7];
+                shallow.NeighborFactors.Add(new NeighborFactor(landform.Id, landformIsOcean ? 0.6f : 1f));
+                deep.NeighborFactors.Add(new NeighborFactor(landform.Id, landformIsOcean ? 1f : 0f));
+            }
+
+            return result;
+        }
+
+        private static void Add(List<LandformDefinition> target, string id, string name, uint color,
+            float minLatitude, float maxLatitude, float latitudeFactor, float minMoisture, float maxMoisture,
+            float moistureFactor, params (TerrainType terrain, float value)[] terrainFactors)
+        {
+            var item = LandformDefinition.Create(id, name, color);
+            item.MinLatitude = minLatitude;
+            item.MaxLatitude = maxLatitude;
+            item.LatitudeFactor = latitudeFactor;
+            item.MinMoisture = minMoisture;
+            item.MaxMoisture = maxMoisture;
+            item.MoistureFactor = moistureFactor;
+            foreach (var factor in terrainFactors)
+            {
+                item.TerrainFactors.Add(new TerrainFactor(factor.terrain, factor.value));
+            }
+
+            target.Add(item);
         }
     }
 }

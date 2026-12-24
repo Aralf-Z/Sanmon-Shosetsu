@@ -77,7 +77,7 @@ namespace Sanmon.Utility.ProceduralGeneration.Map
 
         public TerrainType Terrain { get; }
 
-        public Landform Landform { get; }
+        public LandformDefinition Landform { get; }
 
         public IReadOnlyList<HexCoord> Cells { get; }
 
@@ -86,7 +86,7 @@ namespace Sanmon.Utility.ProceduralGeneration.Map
 
         public LandmassType Landmass { get; }
 
-        internal HexPlot(int id, TerrainType terrain, Landform landform, HexCoord[] cells, int landmassId = 0, LandmassType landmass = LandmassType.None)
+        internal HexPlot(int id, TerrainType terrain, LandformDefinition landform, HexCoord[] cells, int landmassId = 0, LandmassType landmass = LandmassType.None)
         {
             Id = id;
             Terrain = terrain;

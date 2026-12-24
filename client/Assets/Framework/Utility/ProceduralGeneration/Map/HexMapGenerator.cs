@@ -96,7 +96,15 @@ namespace Sanmon.Utility.ProceduralGeneration.Map
                 (_, > 145) => Landform.Forest,
                 _ => Landform.Grassland
             };
-            return new HexPlot(id, terrain, landform, cells);
+            return new HexPlot(id, terrain, CreateLegacyLandform(landform), cells);
+        }
+
+        private static LandformDefinition CreateLegacyLandform(Landform landform)
+        {
+            var names = new[] { "草原", "森林", "荒漠", "岩地", "雪地", "浅海", "深海", "海冰", "苔原", "雨林" };
+            var colors = new uint[] { 0x9BC661, 0x358964, 0xEDBF6E, 0x887061, 0xF9F7E9, 0x39A2B7, 0x1A4879, 0xB3DDF1, 0xA5A17E, 0x0F5E4E };
+            var index = (int)landform;
+            return LandformDefinition.Create(landform.ToString(), names[index], colors[index]);
         }
 
         private sealed class Builder

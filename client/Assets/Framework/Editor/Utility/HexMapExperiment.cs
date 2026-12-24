@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-using System.Diagnostics;
 using UnityEditor;
 using UnityEngine;
 using Sanmon.Utility.ProceduralGeneration.Map;
@@ -11,15 +9,12 @@ namespace Sanmon.Editor
         private const int EXAMPLE_SEED = 238;
         private const int PREVIEW_LIMIT = 10000;
 
-        private static readonly string[] _terrainNames = { "平原", "丘陵", "山地", "海洋" };
-        private static readonly string[] _landformNames = { "草原", "森林", "荒漠", "岩地", "雪地", "浅海", "深海", "海冰", "苔原", "雨林" };
-        private static readonly string[] _massNames = { "海洋", "大陆", "岛屿" };
-        private static readonly string[] _layers = { "地貌", "地形", "地块", "大陆与岛屿" };
-        private static readonly string[] _freeLayers = { "地貌", "地形", "地块" };
+        private static readonly string[] _terrainNames = { "Plain", "Hills", "Mountain", "Ocean" };
+        private static readonly string[] _massNames = { "Ocean", "Continent", "Island" };
+        private static readonly string[] _layers = { "Landform", "Terrain", "Plot", "Landmass" };
+        private static readonly string[] _freeLayers = { "Landform", "Terrain", "Plot" };
 
-        public string Name => _world
-            ? "程序化生成 / 世界地图"
-            : "程序化生成 / 自由拼接";
+        public string Name => _world ? "Procedural Generation / World Map" : "Procedural Generation / Free Tiling";
 
         private readonly HexMapPreview _preview = new();
         private int _seed = EXAMPLE_SEED;
@@ -27,9 +22,8 @@ namespace Sanmon.Editor
         private HexWorldSettings _settings;
         private Vector2 _scroll;
         private int _layer;
+        private int _landformIndex;
         private HexMap _map;
-        private string _summary;
-        private string _geography;
 
         internal HexMapExperiment(bool world)
         {
@@ -41,6 +35,7 @@ namespace Sanmon.Editor
         {
             _seed = EXAMPLE_SEED;
             _settings = new HexWorldSettings();
+            _landformIndex = 0;
             if (!_world)
             {
                 _settings.PlotCount = 1000;
@@ -50,141 +45,163 @@ namespace Sanmon.Editor
 
         private void DrawSettings()
         {
-            EditorGUILayout.LabelField("生成参数", EditorStyles.boldLabel);
-            _seed = EditorGUILayout.IntField("种子", _seed);
+            _seed = EditorGUILayout.IntField("Seed", _seed);
             if (_world)
             {
-                _settings.Width = EditorGUILayout.IntField("宽度（列）", _settings.Width);
-                _settings.Height = EditorGUILayout.IntField("高度（行）", _settings.Height);
+                _settings.Width = EditorGUILayout.IntField("Width", _settings.Width);
+                _settings.Height = EditorGUILayout.IntField("Height", _settings.Height);
             }
 
-            _settings.PlotCount = EditorGUILayout.IntField("地块总数", _settings.PlotCount);
-            _settings.MinCells = EditorGUILayout.IntField("每块最少格", _settings.MinCells);
-            _settings.MaxCells = EditorGUILayout.IntField("每块最多格", _settings.MaxCells);
+            _settings.PlotCount = EditorGUILayout.IntField("PlotCount", _settings.PlotCount);
+            _settings.MinCells = EditorGUILayout.IntField("MinCells", _settings.MinCells);
+            _settings.MaxCells = EditorGUILayout.IntField("MaxCells", _settings.MaxCells);
             if (_world)
             {
-                DrawClimate();
+                _settings.OceanPercent = EditorGUILayout.IntSlider("OceanPercent", _settings.OceanPercent, 20, 90);
+                _settings.ContinentCores = EditorGUILayout.IntSlider("ContinentCores", _settings.ContinentCores, 1, 8);
+                _settings.IslandPercent = EditorGUILayout.IntSlider("IslandPercent", _settings.IslandPercent, 0, 40);
+                _settings.Temperature = EditorGUILayout.IntSlider("Temperature", _settings.Temperature, 0, 100);
+                _settings.Rainfall = EditorGUILayout.IntSlider("Rainfall", _settings.Rainfall, 0, 100);
+                DrawLandforms();
             }
 
             var error = GetError();
             using (new EditorGUI.DisabledScope(error != null))
             {
-                if (GUILayout.Button("生成地图", GUILayout.Height(26)))
-                {
-                    Generate();
-                }
-            }
-
-            if (error != null)
-            {
-                EditorGUILayout.HelpBox(error, MessageType.Warning);
+                if (GUILayout.Button("Generate", GUILayout.Height(26))) Generate();
             }
         }
 
-        private void DrawClimate()
+        private void DrawLandforms()
         {
-            EditorGUILayout.Space(6);
-            EditorGUILayout.LabelField("海陆与气候", EditorStyles.boldLabel);
-            _settings.OceanPercent = EditorGUILayout.IntSlider("海洋目标 %", _settings.OceanPercent, 20, 90);
-            _settings.ContinentCores = EditorGUILayout.IntSlider("大陆核心", _settings.ContinentCores, 1, 8);
-            _settings.IslandPercent = EditorGUILayout.IntSlider("海岛预算 %", _settings.IslandPercent, 0, 40);
-            _settings.Temperature = EditorGUILayout.IntSlider("气温", _settings.Temperature, 0, 100);
-            _settings.Rainfall = EditorGUILayout.IntSlider("降水", _settings.Rainfall, 0, 100);
+            var landforms = _settings.Landforms;
+            if (landforms.Count == 0) return;
+
+            _landformIndex = Mathf.Clamp(_landformIndex, 0, landforms.Count - 1);
+            var names = new string[landforms.Count];
+            for (var i = 0; i < names.Length; i++) names[i] = landforms[i].Name;
+            _landformIndex = EditorGUILayout.Popup("Landform", _landformIndex, names);
+            var landform = landforms[_landformIndex];
+            landform.Id = EditorGUILayout.TextField("ID", landform.Id);
+            landform.Name = EditorGUILayout.TextField("Name", landform.Name);
+            var color = new Color32((byte)(landform.Color >> 16), (byte)(landform.Color >> 8), (byte)landform.Color, 255);
+            color = EditorGUILayout.ColorField("Color", color);
+            landform.Color = (uint)(color.r << 16 | color.g << 8 | color.b);
+            landform.MinLatitude = EditorGUILayout.Slider("MinLatitude", landform.MinLatitude, 0, 1);
+            landform.MaxLatitude = EditorGUILayout.Slider("MaxLatitude", landform.MaxLatitude, 0, 1);
+            landform.LatitudeFactor = EditorGUILayout.Slider("LatitudeFactor", landform.LatitudeFactor, 0, 1);
+            landform.MinMoisture = EditorGUILayout.Slider("MinMoisture", landform.MinMoisture, 0, 1);
+            landform.MaxMoisture = EditorGUILayout.Slider("MaxMoisture", landform.MaxMoisture, 0, 1);
+            landform.MoistureFactor = EditorGUILayout.Slider("MoistureFactor", landform.MoistureFactor, 0, 1);
+
+            for (var i = 0; i < TerrainCatalog.Items.Count; i++)
+            {
+                var terrain = TerrainCatalog.Items[i].Type;
+                var factor = GetTerrainFactor(landform, terrain);
+                factor.Value = EditorGUILayout.Slider(TerrainCatalog.Items[i].Name, factor.Value, 0, 1);
+            }
+
+            for (var i = 0; i < landforms.Count; i++)
+            {
+                if (i == _landformIndex) continue;
+                var factor = GetNeighborFactor(landform, landforms[i].Id);
+                factor.Value = EditorGUILayout.Slider(landforms[i].Name, factor.Value, 0, 1);
+            }
+
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                if (GUILayout.Button("Add"))
+                {
+                    var index = landforms.Count + 1;
+                    var item = LandformDefinition.Create($"landform_{index}", $"Landform {index}", 0x808080);
+                    item.TerrainFactors.Add(new TerrainFactor(TerrainType.Plain, 1));
+                    landforms.Add(item);
+                    _landformIndex = landforms.Count - 1;
+                }
+
+                using (new EditorGUI.DisabledScope(landforms.Count <= 1))
+                {
+                    if (GUILayout.Button("Remove"))
+                    {
+                        landforms.RemoveAt(_landformIndex);
+                        _landformIndex = Mathf.Clamp(_landformIndex, 0, landforms.Count - 1);
+                    }
+                }
+            }
+        }
+
+        private static TerrainFactor GetTerrainFactor(LandformDefinition landform, TerrainType terrain)
+        {
+            foreach (var factor in landform.TerrainFactors)
+            {
+                if (factor.Terrain == terrain) return factor;
+            }
+
+            var result = new TerrainFactor(terrain, 0);
+            landform.TerrainFactors.Add(result);
+            return result;
+        }
+
+        private static NeighborFactor GetNeighborFactor(LandformDefinition landform, string id)
+        {
+            foreach (var factor in landform.NeighborFactors)
+            {
+                if (factor.LandformId == id) return factor;
+            }
+
+            var result = new NeighborFactor(id, 1);
+            landform.NeighborFactors.Add(result);
+            return result;
         }
 
         private string GetError()
         {
-            if (_settings.PlotCount < 1 || _settings.PlotCount > PREVIEW_LIMIT) return $"预览支持 1–{PREVIEW_LIMIT} 块。";
-
+            if (_settings.PlotCount < 1 || _settings.PlotCount > PREVIEW_LIMIT) return "Invalid";
             if (!_world)
             {
-                if (_settings.MinCells < 1 || _settings.MaxCells > HexMapGenerator.MAX_CELLS_PER_PLOT || _settings.MinCells > _settings.MaxCells) return "每块 1–100 格，最少不能超过最多。";
-
+                if (_settings.MinCells < 1 || _settings.MaxCells > HexMapGenerator.MAX_CELLS_PER_PLOT || _settings.MinCells > _settings.MaxCells) return "Invalid";
                 return null;
             }
 
-            if (_settings.Width > 1024 || _settings.Height > 1024) return "预览宽高各不超过 1024 格。";
-
+            if (_settings.Width > 1024 || _settings.Height > 1024) return "Invalid";
             return _settings.Validate();
         }
 
         private void Generate()
         {
-            var watch = Stopwatch.StartNew();
             _map = _world
                 ? HexMapGenerator.GenerateWorld(_seed, _settings)
                 : HexMapGenerator.Generate(_seed, _settings.PlotCount, _settings.MinCells, _settings.MaxCells);
-            watch.Stop();
-            _summary = $"种子 {_map.Seed}    ·    {_map.Plots.Count:N0} 块    ·    {_map.CellCount:N0} 格    ·    数据生成 {watch.Elapsed.TotalMilliseconds:F1} ms";
             _preview.Build(_map, _layer);
-            if (_world)
-            {
-                SummarizeWorld();
-            }
-        }
-
-        private void SummarizeWorld()
-        {
-            var continents = new HashSet<int>();
-            var islands = new HashSet<int>();
-            var sea = 0;
-            foreach (var plot in _map.Plots)
-            {
-                switch (plot.Landmass)
-                {
-                    case LandmassType.Continent:
-                        continents.Add(plot.LandmassId);
-                        break;
-                    case LandmassType.Island:
-                        islands.Add(plot.LandmassId);
-                        break;
-                    default:
-                        sea += plot.Cells.Count;
-                        break;
-                }
-            }
-
-            _geography = $"{_map.Width} × {_map.Height}    ·    海洋 {sea * 100f / _map.CellCount:F1}%    ·    大陆 {continents.Count}    ·    岛屿 {islands.Count}    ·    东西相连";
         }
 
         private void DrawInspector()
         {
-            var label = _world
-                ? "重置为世界示例"
-                : "重置为七格草原示例";
-            if (GUILayout.Button(label))
+            if (GUILayout.Button("Reset"))
             {
                 ResetSettings();
                 GUI.FocusControl(null);
                 Generate();
             }
 
-            EditorGUILayout.Space(12);
-            EditorGUILayout.LabelField("选中地块", EditorStyles.boldLabel);
-            var id = EditorGUILayout.IntSlider("编号", _preview.Selected.Id, 1, _map.Plots.Count);
+            var id = EditorGUILayout.IntSlider("Plot", _preview.Selected.Id, 1, _map.Plots.Count);
             _preview.Selected = _map.Plots[id - 1];
             var plot = _preview.Selected;
-            EditorGUILayout.LabelField("格数", plot.Cells.Count.ToString());
-            EditorGUILayout.LabelField("地形", _terrainNames[(int)plot.Terrain]);
-            EditorGUILayout.LabelField("地貌", _landformNames[(int)plot.Landform]);
+            EditorGUILayout.LabelField("Cells", plot.Cells.Count.ToString());
+            EditorGUILayout.LabelField("Terrain", TerrainCatalog.GetName(plot.Terrain));
+            EditorGUILayout.LabelField("Landform", plot.Landform.Name);
             if (_world && plot.LandmassId > 0)
             {
-                EditorGUILayout.LabelField("所属陆地", $"{_massNames[(int)plot.Landmass]} #{plot.LandmassId}");
+                EditorGUILayout.LabelField("Landmass", $"{_massNames[(int)plot.Landmass]} #{plot.LandmassId}");
             }
 
-            EditorGUILayout.LabelField("起点 (q, r)", $"({plot.Cells[0].Q}, {plot.Cells[0].R})");
-            if (GUILayout.Button("定位地块"))
-            {
-                _preview.FocusSelection();
-            }
+            EditorGUILayout.LabelField("Origin", $"({plot.Cells[0].Q}, {plot.Cells[0].R})");
+            if (GUILayout.Button("Focus")) _preview.FocusSelection();
         }
 
         public void Draw()
         {
-            if (_map == null)
-            {
-                Generate();
-            }
+            if (_map == null) Generate();
 
             using var body = new EditorGUILayout.HorizontalScope();
             using (var panel = new EditorGUILayout.ScrollViewScope(_scroll, EditorStyles.helpBox, GUILayout.Width(258)))
@@ -198,17 +215,9 @@ namespace Sanmon.Editor
             }
 
             using var content = new EditorGUILayout.VerticalScope();
-            EditorGUILayout.LabelField(_summary, EditorStyles.boldLabel);
-            if (_world)
-            {
-                EditorGUILayout.LabelField(_geography);
-            }
-
             using (new EditorGUILayout.HorizontalScope())
             {
-                var layers = _world
-                    ? _layers
-                    : _freeLayers;
+                var layers = _world ? _layers : _freeLayers;
                 var layer = GUILayout.Toolbar(_layer, layers);
                 if (layer != _layer)
                 {
@@ -216,21 +225,40 @@ namespace Sanmon.Editor
                     _preview.Colorize(layer);
                 }
 
-                if (GUILayout.Button("全图", GUILayout.Width(55)))
-                {
-                    _preview.ResetView();
-                }
+                if (GUILayout.Button("Fit", GUILayout.Width(55))) _preview.ResetView();
             }
 
             var rect = GUILayoutUtility.GetRect(1, 1, GUILayout.ExpandWidth(true), GUILayout.ExpandHeight(true));
             _preview.Draw(rect);
             if (_layer != 2)
             {
-                var names = _layer switch { 0 => _landformNames, 1 => _terrainNames, _ => _massNames };
-                _preview.DrawLegend(_layer, names);
+                var names = _layer switch
+                {
+                    0 => GetLandformNames(),
+                    1 => _terrainNames,
+                    _ => _massNames
+                };
+                _preview.DrawLegend(_layer, names, _layer == 0 ? GetLandformColors() : null);
+            }
+        }
+
+        private string[] GetLandformNames()
+        {
+            var result = new string[_settings.Landforms.Count];
+            for (var i = 0; i < result.Length; i++) result[i] = _settings.Landforms[i].Name;
+            return result;
+        }
+
+        private Color32[] GetLandformColors()
+        {
+            var result = new Color32[_settings.Landforms.Count];
+            for (var i = 0; i < result.Length; i++)
+            {
+                var color = _settings.Landforms[i].Color;
+                result[i] = new Color32((byte)(color >> 16), (byte)(color >> 8), (byte)color, 255);
             }
 
-            EditorGUILayout.LabelField("单击选择地块   ·   滚轮缩放   ·   右键拖动平移", EditorStyles.centeredGreyMiniLabel);
+            return result;
         }
 
         public void Dispose() => _preview.Dispose();

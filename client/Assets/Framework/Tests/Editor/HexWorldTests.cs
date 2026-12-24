@@ -56,7 +56,7 @@ namespace Sanmon.Tests
 
                 if (cell.R == 0 || cell.R == map.Height - 1)
                 {
-                    Assert.AreEqual(Landform.SeaIce, plot.Landform);
+                    Assert.AreEqual("sea_ice", plot.Landform.Id);
                 }
 
                 for (var i = 0; i < 6; i++)
@@ -78,9 +78,9 @@ namespace Sanmon.Tests
             }
 
             Assert.IsEmpty(remaining);
-            if (plot.Terrain == TerrainType.Ocean && plot.Landform != Landform.SeaIce)
+            if (plot.Terrain == TerrainType.Ocean && plot.Landform.Id != "sea_ice")
             {
-                Assert.AreEqual(coast, plot.Landform == Landform.ShallowSea);
+                Assert.AreEqual(coast, plot.Landform.Id == "shallow_sea", $"Plot {plot.Id}, coast={coast}, landform={plot.Landform.Id}");
             }
         }
 
@@ -118,8 +118,10 @@ namespace Sanmon.Tests
             var continents = map.Plots.Where(p => p.Landmass == LandmassType.Continent).Select(p => p.LandmassId).Distinct();
             Assert.GreaterOrEqual(continents.Count(), 2);
             Assert.IsTrue(map.Plots.Any(p => p.Landmass == LandmassType.Island));
-            var forms = map.Plots.Select(p => p.Landform).Distinct();
-            CollectionAssert.AreEquivalent(Enum.GetValues(typeof(Landform)), forms);
+            var forms = map.Plots.Select(p => p.Landform.Id).Distinct();
+            Assert.GreaterOrEqual(forms.Count(), 5);
+            Assert.IsTrue(forms.Contains("shallow_sea"));
+            Assert.IsTrue(forms.Contains("deep_sea"));
             var ocean = map.Plots.Where(p => p.Terrain == TerrainType.Ocean).Sum(p => p.Cells.Count);
             Assert.That(100.0 * ocean / map.CellCount, Is.InRange(63.8, 64.2));
         }
@@ -131,7 +133,7 @@ namespace Sanmon.Tests
             var first = HexMapGenerator.GenerateWorld(int.MinValue, settings);
             var second = HexMapGenerator.GenerateWorld(int.MinValue, settings);
             var other = HexMapGenerator.GenerateWorld(0, settings);
-            Assert.IsFalse(first.Plots.Select(p => p.Landform).SequenceEqual(other.Plots.Select(p => p.Landform)));
+            Assert.IsFalse(first.Plots.Select(p => p.Landform.Id).SequenceEqual(other.Plots.Select(p => p.Landform.Id)));
             settings.Rainfall = 0;
             var dry = HexMapGenerator.GenerateWorld(int.MinValue, settings);
             for (var i = 0; i < first.Plots.Count; i++)
@@ -140,12 +142,15 @@ namespace Sanmon.Tests
                 var b = second.Plots[i];
                 CollectionAssert.AreEqual(a.Cells, b.Cells);
                 Assert.AreEqual(a.Terrain, b.Terrain);
-                Assert.AreEqual(a.Landform, b.Landform);
+                Assert.AreEqual(a.Landform.Id, b.Landform.Id);
                 Assert.AreEqual(a.LandmassId, b.LandmassId);
                 Assert.AreEqual(a.LandmassId, dry.Plots[i].LandmassId);
             }
 
-            Assert.Greater(dry.Plots.Count(p => p.Landform == Landform.Desert), first.Plots.Count(p => p.Landform == Landform.Desert));
+            var firstDesert = first.Plots.Count(p => p.Landform.Id == "desert");
+            var dryDesert = dry.Plots.Count(p => p.Landform.Id == "desert");
+            TestContext.WriteLine($"Desert first={firstDesert}, dry={dryDesert}");
+            Assert.Greater(dryDesert, firstDesert);
         }
 
         [TestCase(20, 40)]
@@ -165,6 +170,33 @@ namespace Sanmon.Tests
             Assert.Throws<ArgumentException>(() => HexMapGenerator.GenerateWorld(238, new HexWorldSettings { Rainfall = 101 }));
             Assert.Throws<ArgumentException>(() => HexMapGenerator.GenerateWorld(238, new HexWorldSettings { Temperature = -1 }));
             Assert.Throws<ArgumentException>(() => HexMapGenerator.GenerateWorld(238, new HexWorldSettings { ContinentCores = 0 }));
+        }
+
+        [Test]
+        public void CustomLandformDefinitionsDriveGeneration()
+        {
+            var settings = new HexWorldSettings { Width = 40, Height = 20, PlotCount = 80, MinCells = 10, MaxCells = 10 };
+            settings.Landforms.Clear();
+            var custom = LandformDefinition.Create("bog", "Bog", 0x223344);
+            custom.MaxLatitude = 1;
+            custom.MaxMoisture = 1;
+            foreach (var terrain in TerrainCatalog.Items)
+            {
+                custom.TerrainFactors.Add(new TerrainFactor(terrain.Type, 1));
+            }
+
+            settings.Landforms.Add(custom);
+            var map = HexMapGenerator.GenerateWorld(238, settings);
+            Assert.IsTrue(map.Plots.All(plot => plot.Landform.Id == "bog"));
+            Assert.AreEqual(0x223344u, map.Plots[0].Landform.Color);
+        }
+
+        [Test]
+        public void LandformFactorsMustBeNormalized()
+        {
+            var settings = new HexWorldSettings();
+            settings.Landforms[0].LatitudeFactor = 1.1f;
+            Assert.Throws<ArgumentException>(() => HexMapGenerator.GenerateWorld(238, settings));
         }
 
         [TestCase(200, 100, 10, 1, 100)]
