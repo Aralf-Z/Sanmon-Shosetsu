@@ -8,6 +8,7 @@ namespace Sanmon.Editor
     {
         static LeftButton()
         {
+            ToolbarExtender.LeftToolbarGUI.Add(FrameworkUtilityWindow.DrawToolbarButton);
             ToolbarExtender.LeftToolbarGUI.Add(LeftButtonPlayMode.OnToolbarGUI);
         }
     }
