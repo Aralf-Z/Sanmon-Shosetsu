@@ -8,16 +8,6 @@ Just like life itself, it may be imperfect, rough, or inexpensive in value, but 
 
 ---
 
-## About the Project
-
-#### Core
-
-`
-TODO
-`
-
----
-
 ## Acknowledgements
 
 This project references, adapts, and learns from many excellent open-source projects and ideas from the Unity community.
@@ -32,6 +22,5 @@ Special thanks to:
 - [MulliganRenamer](https://github.com/redbluegames/unity-mulligan-renamer.git?path=/Assets/RedBlueGames/MulliganRenamer)
 - [unity-toolbar-extender](https://github.com/marijnz/unity-toolbar-extender)
 - [Alchemy](https://github.com/annulusgames/Alchemy)
-- [Newtonsoft Json for Unity](https://docs.unity3d.com/Packages/com.unity.nuget.newtonsoft-json@3.2/manual/index.html)
 
 Many parts of the implementation have been rewritten or heavily modified to better fit the architecture and design philosophy of Sanmon.
