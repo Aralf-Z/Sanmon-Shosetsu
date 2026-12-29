@@ -1,0 +1,77 @@
+{
+  "showDocRoot": false,
+  "nodeBody": false,
+  "bodyDefaultMode": "floating",
+  "clickToJump": true,
+  "followCursor": true,
+  "wheel": {
+    "plain": "pan-y",
+    "ctrl": "zoom",
+    "shift": "pan-x"
+  },
+  "showZoomIndicator": true,
+  "defaultLock": "mobile",
+  "mapMode": "fixed",
+  "lockFile": false,
+  "gracefulAnimation": true,
+  "strictLineBreak": false,
+  "deepListMarker": "-",
+  "orderedListNodes": true,
+  "listNodes": true,
+  "rememberOpenAs": true,
+  "floatingToc": {
+    "enabled": true,
+    "style": "clean",
+    "position": "right",
+    "trigger": "hover",
+    "maxDepth": 6,
+    "width": 224,
+    "density": "comfortable",
+    "wrapText": false,
+    "showProgress": true,
+    "showHeadingBadge": false,
+    "showDepthSlider": true,
+    "minimalMode": false,
+    "showOnMobile": true,
+    "defaultExpandLevel": 0,
+    "minHeadings": 2,
+    "hideBelowWidth": 460
+  },
+  "styles": {
+    "defaults": {
+      "direction": "right",
+      "hGap": 72,
+      "vGap": 20,
+      "shape": "pill",
+      "branch": "curve",
+      "scheme": "blue",
+      "sizeByHeading": false,
+      "headingSizes": [
+        125,
+        115,
+        105,
+        100,
+        100,
+        100
+      ],
+      "fontScale": 1,
+      "colorByLevel": true
+    },
+    "perFile": {}
+  },
+  "openAs": {
+    "地图/地图数据结构.md": {
+      "noteMode": "source"
+    }
+  },
+  "views": {
+    "地图/地图数据结构.md": {
+      "locked": false,
+      "viewport": {
+        "scale": 0.8655618159189705,
+        "x": 395.98558265431444,
+        "y": 268.07010860761164
+      }
+    }
+  }
+}

@@ -1,20 +1,27 @@
 {
   "main": {
-    "id": "c2002655cab307a0",
+    "id": "1fb9858d2b7a8e70",
     "type": "split",
     "children": [
       {
-        "id": "6978831566d64dd6",
+        "id": "6e676e5c97c84ce2",
         "type": "tabs",
         "children": [
           {
-            "id": "a877ffee05c89942",
+            "id": "0dcbbc3f471cf343",
             "type": "leaf",
             "state": {
-              "type": "empty",
-              "state": {},
+              "type": "markdown",
+              "state": {
+                "file": "地图生成器.md",
+                "mode": "source",
+                "source": false,
+                "backlinks": null,
+                "propertiesDisplay": null,
+                "inlineTitle": null
+              },
               "icon": "lucide-file",
-              "title": "新标签页"
+              "title": "地图生成器"
             }
           }
         ]
@@ -23,15 +30,15 @@
     "direction": "vertical"
   },
   "left": {
-    "id": "3f392a61d3ef5a3d",
+    "id": "a3176ab12b4a2a09",
     "type": "split",
     "children": [
       {
-        "id": "e0412b48c7bfb6bb",
+        "id": "4f86ceb9a700c9f8",
         "type": "tabs",
         "children": [
           {
-            "id": "8edfbe4a93fe08b6",
+            "id": "73694de83769b52c",
             "type": "leaf",
             "state": {
               "type": "file-explorer",
@@ -46,7 +53,7 @@
             }
           },
           {
-            "id": "6fc5e4b2c500018f",
+            "id": "31189ebb62fd2217",
             "type": "leaf",
             "state": {
               "type": "search",
@@ -63,7 +70,7 @@
             }
           },
           {
-            "id": "67ce97a3268335f2",
+            "id": "3e6d8f32e27bce58",
             "type": "leaf",
             "state": {
               "type": "bookmarks",
@@ -82,19 +89,20 @@
     "width": 300
   },
   "right": {
-    "id": "8ad093674e25d956",
+    "id": "deaaed295b0bcb01",
     "type": "split",
     "children": [
       {
-        "id": "ebaf910b57e5ca26",
+        "id": "b4070d844d4f2b5f",
         "type": "tabs",
         "children": [
           {
-            "id": "a2625d577c5b56ac",
+            "id": "abc641c7b0aa1259",
             "type": "leaf",
             "state": {
               "type": "backlink",
               "state": {
+                "file": "地图生成器.md",
                 "collapseAll": false,
                 "extraContext": false,
                 "sortOrder": "alphabetical",
@@ -108,11 +116,12 @@
             }
           },
           {
-            "id": "89f7a61fa8854e8c",
+            "id": "3edd4bf552e86470",
             "type": "leaf",
             "state": {
               "type": "outgoing-link",
               "state": {
+                "file": "地图生成器.md",
                 "linksCollapsed": false,
                 "unlinkedCollapsed": true
               },
@@ -121,7 +130,7 @@
             }
           },
           {
-            "id": "2166d2889fc31a9a",
+            "id": "fae505fa9e3af720",
             "type": "leaf",
             "state": {
               "type": "tag",
@@ -136,7 +145,7 @@
             }
           },
           {
-            "id": "c270a7b6b230f1ad",
+            "id": "d151afa1a520b0af",
             "type": "leaf",
             "state": {
               "type": "all-properties",
@@ -150,11 +159,12 @@
             }
           },
           {
-            "id": "49cbd779bf9e4f5f",
+            "id": "478511d02ac95b6d",
             "type": "leaf",
             "state": {
               "type": "outline",
               "state": {
+                "file": "地图生成器.md",
                 "followCursor": false,
                 "showSearch": false,
                 "searchQuery": ""
@@ -181,6 +191,9 @@
       "bases:新建数据库": false
     }
   },
-  "active": "a877ffee05c89942",
-  "lastOpenFiles": []
+  "active": "0dcbbc3f471cf343",
+  "lastOpenFiles": [
+    "地图生成器.md",
+    "未命名"
+  ]
 }
