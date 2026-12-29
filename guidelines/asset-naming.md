@@ -9,6 +9,10 @@
 | 资源类型 | 前缀 | 文件格式 | 命名示例 |
 | --- | --- | --- | --- |
 | 通用预制体 | `pb_` | `.prefab` | `pb_forest-wolf.prefab` |
+| 特效预制体 | `fx_` | `.prefab` | `fx_fire-hit.prefab` |
+| UI 预制体 | `ui_` | `.prefab` | `ui_battle-hud.prefab` |
+| UI 切图 | `ui_` | `.png` | `ui_btn-confirm-pressed.png` |
+| UI 图集 | `at_` | `.spriteatlas`、`.spriteatlasv2` | `at_skill-icon.spriteatlas` |
 | 静态模型 | `sm_` | `.fbx` | `sm_stone-bridge.fbx` |
 | 骨骼模型 | `sk_` | `.fbx` | `sk_forest-wolf.fbx` |
 | 材质 | `mat_` | `.mat` | `mat_forest-wolf.mat` |
@@ -18,10 +22,6 @@
 | 动画片段 | `a_` | `.anim`、`.fbx` | `a_forest-wolf-run.anim` |
 | 动画控制器 | `ac_` | `.controller` | `ac_forest-wolf.controller` |
 | 时间轴 | `tl_` | `.playable` | `tl_boss-intro.playable` |
-| 粒子预制体 | `ps_` | `.prefab` | `ps_fire-hit.prefab` |
-| UI 预制体 | `ui_` | `.prefab` | `ui_battle-hud.prefab` |
-| UI 切图 | `ui_` | `.png` | `ui_btn-confirm-pressed.png` |
-| UI 图集 | `at_` | `.spriteatlas`、`.spriteatlasv2` | `at_skill-icon.spriteatlas` |
 | Spine 骨骼数据 | `sp_` | `.json`、`.skel.bytes` | `sp_forest-wolf.json` |
 | 字体 | `font_` | `.ttf`、`.otf` | `font_title-bold.ttf` |
 | 音乐、音效、配音 | `ad_` | `.ogg`、`.wav`、`.mp3` | `ad_sfx-sword-hit-01.wav` |

@@ -15,7 +15,7 @@
 | ├── Builds/ | 客户端构建产物 |
 | └── Bundles/ | 资源包|
 | **documents/** | 设计需求文档 |
-| **guidelines/** | 项目目录、Unity资源目录与资源命名规范 |
+| **guidelines/** | 项目目录以及项目规范 |
 | **lua/** | Lua源脚本|
 | └── config/ | Luban生成的Lua配表代码和数据 |
 | **table_config/** | Excel配置表 |
