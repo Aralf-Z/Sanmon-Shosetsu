@@ -15,7 +15,10 @@
               "state": {
                 "file": "地图/地图生成参数.md",
                 "mode": "source",
-                "source": false
+                "source": false,
+                "backlinks": null,
+                "propertiesDisplay": null,
+                "inlineTitle": null
               },
               "icon": "lucide-file",
               "title": "地图生成参数"
@@ -178,22 +181,23 @@
   },
   "left-ribbon": {
     "hiddenItems": {
+      "outline-mindmap:在侧边栏打开大纲思维导图": false,
       "switcher:打开快速切换": false,
       "graph:查看关系图谱": false,
       "canvas:新建白板": false,
       "daily-notes:打开/创建今天的日记": false,
       "templates:插入模板": false,
       "command-palette:打开命令面板": false,
-      "bases:新建数据库": false,
-      "outline-mindmap:在侧边栏打开大纲思维导图": false
+      "bases:新建数据库": false
     }
   },
   "active": "3167d405d74d895d",
   "lastOpenFiles": [
-    "地图/地图生成流程.md",
-    "地图/地图生成参数.md",
     "地图/_设计总览.md",
     "地图/地图数据结构.md",
+    "地图/地图生成参数.md",
+    "地图/地图生成流程.md",
+    "地图/地图生成器.md",
     "地图",
     "图表与脑图示例/04-Mermaid交互时序.md",
     "图表与脑图示例/05-Mermaid状态流转.md",
