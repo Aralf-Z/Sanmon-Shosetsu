@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using Sanmon.Helper;
 using ZLua;
 
@@ -32,9 +31,8 @@ namespace Sanmon.Battle
         
         public Action<DamageInfo, Unit> globalDamageAction;
         
-        public void LoadLua()
+        public void LoadLua(string luaModule)
         {
-            var luaModule = Path.Combine(EffectManager.EFFECT_PATH, effect.name);
             try
             {
                 switch (eventType)

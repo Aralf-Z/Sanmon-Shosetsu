@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
-using System.Text;
 using Sanmon.Module;
 using Sanmon.Core;
 using Sanmon.Helper;
@@ -104,11 +102,9 @@ namespace Sanmon.Battle
             foreach (var info in this.Module().Lua.GetLuaModule(EFFECT_PATH))
             {
                 var eff = new Effect { name = info.file, script = Script.Lua, IsOverride = effects.ContainsKey(info.file)};
-                var luaText = File.ReadAllText(info.fullPath, Encoding.UTF8);
-                var manifest = LuaUtils.AnalyzeKey(luaText);
                 var effectEvents = new List<EffectEvent>();
 
-                foreach (var method in manifest)
+                foreach (var method in info.exportNames)
                 {
                     if(method.EndsWith("_order"))
                         continue;
@@ -123,10 +119,10 @@ namespace Sanmon.Battle
                             eventType = eventType,
                         };
                         var orderFunc = $"{method}_order";
-                        if(manifest.Contains(orderFunc)) 
+                        if (info.exportNames.Contains(orderFunc))
                             ee.order = LuaAppDomain.GetFunction<Func<int>>(info.module, orderFunc).Invoke();
                     
-                        ee.LoadLua();
+                        ee.LoadLua(info.module);
                         effectEvents.Add(ee);
                     }
                     else

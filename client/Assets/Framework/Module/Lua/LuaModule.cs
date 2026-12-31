@@ -2,8 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
-using Sanmon.Helper;
-using Sanmon.Module;
 using Unity.Properties;
 using UnityEngine;
 using ZLua;
@@ -42,9 +40,6 @@ namespace Sanmon.Module
 
         public IEnumerable<LuaInfo> GetLuaModule(string workspace)
         {
-            // return Array.Empty<LuaInfo>();
-            //
-            // // todo 暂时不用lua模块
             var path = Path.Combine(RootPath, workspace);
             
             if (!Directory.Exists(path))
@@ -52,12 +47,12 @@ namespace Sanmon.Module
             
             foreach (var file in Directory.EnumerateFiles(path, "*.lua", SearchOption.AllDirectories))
             {
-                var fullPath = file.PathFormat();
                 var relativePath = Path.GetRelativePath(path, file);
                 var moduleName = Path.Combine(workspace, Path.ChangeExtension(relativePath, null));
                 var fileName = Path.GetFileNameWithoutExtension(file);
             
-                yield return new LuaInfo(fullPath, moduleName, fileName);
+                var names = LuaAppDomain.GetFunction<Func<string>>(moduleName, "get_export_names").Invoke();
+                yield return new LuaInfo(moduleName, fileName, names.Split('\n', StringSplitOptions.RemoveEmptyEntries));
             }  
         }
 
@@ -82,20 +77,20 @@ namespace Sanmon.Module
         
         public readonly struct LuaInfo
         {
-            public readonly string fullPath;
             public readonly string module;
             public readonly string file;
+            public readonly string[] exportNames;
 
-            public LuaInfo(string fullPath, string module, string file)
+            public LuaInfo(string module, string file, string[] exportNames)
             {
-                this.fullPath = fullPath;
+                this.exportNames = exportNames;
                 this.module = module;
                 this.file = file;
             }
 
             public override string ToString()
             {
-                return $"fullPath: {fullPath}, module: {module}, file: {file}";
+                return $"module: {module}, file: {file}";
             }
         }
     }

@@ -1,4 +1,6 @@
 local global = require("global")
+local manifest = require("manifest")
+
 
 -- 命中阶段
 local function _hit_attacker_before_hit(damage_info)
@@ -64,7 +66,7 @@ local function _deal_damage_on_unit(damage_info)
    -- global.game_logic.BattleSystem.OnUnitDealBuff(damage_info.attacker, damage_info.defender, 1002000001)
 end
 
-return {
+return manifest.register({
     hit_attacker_before_hit = _hit_attacker_before_hit,
     hit_attacker_check_hit = _hit_attacker_check_hit,
 
@@ -75,4 +77,4 @@ return {
     final_defender_evaluation = _final_defender_evaluation,
     final_defender_check_state = _final_defender_check_state,
     deal_damage_on_unit = _deal_damage_on_unit,
-}
+})
